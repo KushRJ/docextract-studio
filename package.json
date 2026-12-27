@@ -1,0 +1,12 @@
+{
+  "name": "docextract-studio",
+  "version": "1.0.0",
+  "description": "Zero-cost static document extraction and validation: invoices, purchase orders and delivery notes parsed client-side with per-field confidence, GST validation, duplicate detection and a human review queue.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}
