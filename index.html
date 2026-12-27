@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocExtract Studio — invoice extraction &amp; validation in your browser</title>
+  <meta name="description" content="Paste or upload invoices, purchase orders and delivery notes. DocExtract Studio extracts vendor, GSTIN, line items and CGST/SGST/IGST with per-field confidence, validates the maths, flags duplicates and exports JSON/CSV — entirely client-side, no server, no API keys.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to studio</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="7" fill="#121a2a"/><path d="M10 5h9l5 5v17H10z" fill="none" stroke="#ffb020" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 5v5h5M13.5 16h6M13.5 20h6" stroke="#38d9a9" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </span>
+        <div>
+          <p class="brand-name">DocExtract Studio</p>
+          <p class="brand-sub">Document extraction &amp; validation</p>
+        </div>
+      </div>
+      <nav aria-label="Project links">
+        <a href="https://github.com/KushRJ/docextract-studio">GitHub</a>
+        <a href="https://kushrj.github.io">Portfolio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title">Invoices in. <span class="grad">Verified data out.</span></h1>
+      <p class="lede">
+        Paste or upload invoice, purchase-order and delivery-note text and DocExtract Studio
+        pulls out the vendor, GSTIN, dates, line items and CGST/SGST/IGST breakdown — each field
+        with a confidence score and the exact source snippet it came from. A validation engine
+        then checks the maths, the GSTIN format, date order and duplicates across the batch,
+        and routes anything doubtful to a human review queue instead of silently trusting it.
+      </p>
+      <p class="badges">
+        <span class="badge badge-accent">Rule-based extraction in your browser — no server, no API keys</span>
+        <span class="badge">Your documents never leave this tab</span>
+        <span class="badge">Honestly labelled: regex + heuristics, not an LLM</span>
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="input-heading">
+      <div class="panel-head">
+        <h2 id="input-heading">1 · Documents</h2>
+        <p id="batch-status" class="muted" role="status">Loading the bundled sample batch…</p>
+      </div>
+      <div class="data-grid">
+        <div>
+          <label for="doc-files">Upload documents (.txt, .md, .csv — multiple allowed)</label>
+          <input type="file" id="doc-files" accept=".txt,.md,.csv,text/plain,text/csv" multiple>
+          <p class="hint">Read locally with the File API — nothing is uploaded anywhere. Each file becomes one document in the batch.</p>
+          <div class="btn-row">
+            <button type="button" id="load-samples" class="btn btn-ghost">Reload sample batch (6 docs)</button>
+            <button type="button" id="clear-batch" class="btn btn-ghost">Clear batch</button>
+          </div>
+        </div>
+        <div>
+          <label for="doc-paste">…or paste document text</label>
+          <textarea id="doc-paste" rows="7" spellcheck="false"
+            placeholder="Vendor: Example Traders&#10;GSTIN: 27ABCDE1234F1Z5&#10;Invoice No: INV-1&#10;Invoice Date: 01 Dec 2026&#10;Due Date: 31 Dec 2026&#10;Widgets | 2 | 500.00 | 1,000.00&#10;Subtotal: ₹1,000.00&#10;CGST @ 9%: ₹90.00&#10;SGST @ 9%: ₹90.00&#10;Grand Total: ₹1,180.00"></textarea>
+          <button type="button" id="add-paste" class="btn">Extract &amp; add to batch</button>
+        </div>
+      </div>
+      <p id="error-box" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="panel" aria-labelledby="dashboard-heading">
+      <div class="panel-head">
+        <h2 id="dashboard-heading">2 · Batch dashboard</h2>
+        <div class="btn-row">
+          <button type="button" id="export-json" class="btn btn-ghost">Export JSON</button>
+          <button type="button" id="export-csv" class="btn btn-ghost">Export CSV summary</button>
+        </div>
+      </div>
+      <div id="kpis" class="kpi-grid" aria-live="polite"></div>
+      <h3 class="subhead">Documents <span class="muted">(select one to inspect)</span></h3>
+      <ul id="doc-list" class="doc-list"></ul>
+      <p id="empty-state" class="empty" hidden>No documents yet. Load the sample batch, upload files, or paste document text above.</p>
+    </section>
+
+    <section class="panel" id="detail-panel" aria-labelledby="detail-heading" hidden>
+      <div class="panel-head">
+        <h2 id="detail-heading">3 · Document detail</h2>
+        <p id="detail-status" class="muted" role="status"></p>
+      </div>
+      <div id="detail"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="how-heading">
+      <h2 id="how-heading">How it works — and its limits</h2>
+      <div class="how-grid">
+        <div>
+          <h3>Extraction</h3>
+          <p>Labelled-field regexes (Vendor:, GSTIN:, Invoice No:, Due Date:…) plus structural
+          patterns for line items — pipe columns, <em>qty × rate = amount</em>, CSV rows and
+          whitespace columns. Indian number grouping (₹1,00,000) and DD/MM/YYYY dates are
+          first-class. Confidence reflects how the value was found: an explicit label scores
+          higher than a header-line guess or a computed fallback.</p>
+        </div>
+        <div>
+          <h3>Validation</h3>
+          <p>Eight named rules with pass / warn / fail: required fields, GSTIN format
+          (state code + PAN structure), line items vs subtotal, qty × rate arithmetic,
+          tax rate × taxable value, subtotal + tax = total, due-date order, and duplicate
+          detection across the batch. Only documents passing everything are auto-approved.</p>
+        </div>
+        <div>
+          <h3>Human-in-the-loop</h3>
+          <p>Low-confidence or failed fields land in the review queue with the source snippet.
+          Correct a value inline and validation re-runs immediately — the same
+          extract → validate → review pattern used in production document pipelines,
+          minus the OCR and LLM layers (see the README roadmap).</p>
+        </div>
+      </div>
+      <p class="muted">Privacy: all processing is client-side in this tab. No network calls,
+      no storage, no tracking. Sample documents are fictional.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <p>Built by <a href="https://kushrj.github.io">Kush Jain</a> · Data Scientist, production GenAI ·
+    <a href="https://github.com/KushRJ/docextract-studio">Source on GitHub</a> · MIT licensed</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
